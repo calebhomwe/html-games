@@ -1041,10 +1041,14 @@ function actRock(r){
   render();
 }
 function actPlot(p){
-  if(p.crop){
-    if(p.progress>=p.crop.grow){
+  /* p.crop is stored as a crop id string everywhere (see planting + CROP_BY_ID readers);
+     resolve it to the crop record before using .grow/.name/.value. */
+  var cr=p.crop?CROP_BY_ID[p.crop]:null;
+  if(p.crop&&!cr){ p.crop=null; p.progress=0; p.waterUntil=0; }
+  if(cr){
+    if(p.progress>=cr.grow){
       state.stats.harvests++; questInc("harvest");
-      giveItem({id:p.crop.id+"" ,e:p.crop.e,name:p.crop.name,price:p.crop.value,kind:"item"},1,{x:p.x+0.5,y:p.y});
+      giveItem({id:cr.id+"",e:cr.e,name:cr.name,price:cr.value,kind:"item"},1,{x:p.x+0.5,y:p.y});
       p.crop=null; p.progress=0; p.waterUntil=0;
       sfx("catch"); burst(p.x+0.5,p.y+0.5,["✨","🌾"],6,26,true);
       floatText(p.x+0.5,p.y-0.4,"Harvest!","#bbf7d0");
@@ -1053,9 +1057,9 @@ function actPlot(p){
     if(activeTool()==="can"&&state.tools.can){
       p.waterUntil=nowMs()+30000;
       sfx("water"); burst(p.x+0.5,p.y+0.4,["💧","✨"],4,20,false);
-      toast(p.crop.name+" watered — growing 2× faster!"); snapshotObjects(); return;
+      toast(cr.name+" watered — growing 2× faster!"); snapshotObjects(); return;
     }
-    toast(p.crop.name+" growing… "+(p.waterUntil>nowMs()?"(wet! 🚿)":"water it with 🚿 for 2×"));
+    toast(cr.name+" growing… "+(p.waterUntil>nowMs()?"(wet! 🚿)":"water it with 🚿 for 2×"));
     return;
   }
   /* plant: auto-buy seed */
